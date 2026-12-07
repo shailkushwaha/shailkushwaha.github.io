@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Shail's Career Run</title>
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Nunito:wght@600;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: sunny side-scrolling platformer, cheerful and honest about the falls
+   IDEA: each career stage is a platform; a fall drops the hero into a low ledge, the next jump lands higher than ever
+   PICTURE: wide pixel canvas, scrolling camera, original hero (glasses, teal hoodie), coins on highs, trophy at the end
+   COLOUR and TYPE: sky blue, grass green, earth brown, coin gold, hit red; Press Start 2P for game text, Nunito for story
+   LAYOUT: game screen in a rounded frame, story card and big controls below, stacked on phones */
+:root{color-scheme:light;--sky:#6ec6ff;--ink:#1d2433;--grass:#4cc54c;--earth:#b06a32;--gold:#ffcc1a;--red:#e8414c;--card:#fffaf0}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:linear-gradient(#bfe6ff,#f2fbff);color:var(--ink);font:17px/1.5 Nunito,system-ui,sans-serif;overflow-x:clip}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.wrap{max-width:1040px;margin:0 auto;padding:clamp(14px,3vw,32px) max(4vw,12px)}
+h1{font:clamp(15px,2.6vw,24px)/1.4 "Press Start 2P",monospace;margin:0 0 6px;color:#fff;text-shadow:3px 3px 0 #2a5aa8,-1px -1px 0 #2a5aa8}
+.sub{margin:0 0 14px;font-weight:800;color:#2a5aa8}
+.frame{border:6px solid #2a2f45;border-radius:16px;overflow:hidden;box-shadow:0 8px 0 #0002;background:var(--sky)}
+.screen{position:relative;aspect-ratio:16/9}
+canvas{position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated}
+</style>
+<div class="wrap">
+  <h1>SHAIL'S CAREER RUN</h1>
+  <p class="sub">India → UK → Canada. Every fall, a higher jump.</p>
+  <div class="frame"><div class="screen"><canvas id="g" width="384" height="216" aria-label="Career journey as a platform game"></canvas></div></div>
+</div>
+<style>
+.row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:14px;align-items:start}
+.card{background:var(--card);border:4px solid #2a2f45;border-radius:14px;padding:14px 18px;min-height:150px}
+.meta{font:10px "Press Start 2P",monospace;color:#6b7280}
+.ttl{font:800 clamp(21px,3vw,27px)/1.15 Nunito,sans-serif;margin:8px 0}
+.ttl.drop{color:var(--red)}.ttl.peak,.ttl.goal{color:#c88a00}
+.chip{display:inline-block;font:9px "Press Start 2P",monospace;padding:6px 8px;border-radius:6px;margin:0 6px 8px 0;background:#fff3c4;color:#8a5a00;border:2px solid #e8b800}
+.chip.hit{background:#ffe1e3;color:var(--red);border-color:var(--red)}.chip.new{background:#dcf7dc;color:#23802a;border-color:#3bb54a}
+.ctrl{display:flex;gap:10px;flex-wrap:wrap}
+button{font:11px "Press Start 2P",monospace;min-height:48px;padding:0 16px;border:4px solid #2a2f45;border-radius:12px;cursor:pointer;background:#fff;color:var(--ink);box-shadow:0 4px 0 #2a2f45}
+button.go{background:var(--grass);color:#fff}button.pl{background:var(--gold)}
+button:active{transform:translateY(3px);box-shadow:0 1px 0 #2a2f45}
+button:focus-visible{outline:3px solid #2a5aa8;outline-offset:3px}
+.foot{color:#4b5563;font-size:15px;margin-top:14px}
+@media(max-width:640px){.row{grid-template-columns:1fr}}
+</style>
+<div class="wrap" style="padding-top:0">
+  <div class="row">
+    <div class="card" id="card" aria-live="polite"></div>
+    <div class="ctrl">
+      <button id="prev" aria-label="Previous stage">◀ BACK</button>
+      <button id="next" class="go" aria-label="Jump to next stage">JUMP ▶</button>
+      <button id="play" class="pl">▶ AUTO</button>
+      <button id="snd" aria-pressed="true" aria-label="Sound on or off">♪ ON</button>
+    </div>
+  </div>
+  <p class="foot">Press → or tap Jump. Coins mark the highs. On a fall, watch the bird: its banner shows what knocked me down. The dashed line is my best so far.</p>
+</div>
+<script>
+{
+const J=[
+  {yr:'2015',y:12,k:'start',t:'Business studies, Mumbai',d:'Grew up in a business family. Loved learning how companies work, and investing made me even more curious.'},
+  {yr:'2016',y:24,k:'up',t:'Co-founded GNE Organics',d:'Organic, high-altitude tea that tasted better than pricey Darjeeling. Built the brand from zero.'},
+  {yr:'2017',y:46,k:'peak',t:'Cracked Germany',d:'No budget for data or trade fairs. 700+ cold emails and 20–30 free samples led to a repeat order and a 3-year contract offer.',s:'700+ emails'},
+  {yr:'2018',y:8,k:'drop',hit:'FACTORY FIRE',t:'The factory fire',d:'Lost the factory and our profitable export line overnight. Back to zero.'},
+  {yr:'2018',y:30,k:'up',t:'Rebuilt in sales',d:'Senior Sales Manager at Gouris Goodies. Rebuilding from what I knew.'},
+  {yr:'2019–21',y:56,k:'peak',t:'Opened UAE & Kuwait',d:"Head of Sales & Exports, Fresh India Organics. The company's first successful exports, with fresh produce run Just-in-Time from farm to cargo hold.",s:'2 new markets'},
+  {yr:'2021',y:42,k:'drop',hit:'WARWICK: NO',t:'Warwick said no',d:'Applied to only two UK universities. Rejected the first time.'},
+  {yr:'2023',y:63,k:'up',t:'Warwick, second attempt',d:'Applied again and got in: M.Sc. Enterprise Management at a Russell Group university.'},
+  {yr:'2023–25',y:70,k:'up',t:'125% of target',d:'Global Banking School, London: 125% of target every intake, £1.5M in tuition per intake.',s:'125%'},
+  {yr:'2024–25',y:76,k:'peak',t:'£35K+ closed solo',d:'Freelance BDR for AI startup Zilter. No team, no playbook, and 8 new institutional partnerships.',s:'£35K+'},
+  {yr:'2025',y:34,k:'drop',hit:'UK VISA RULES',t:'UK visa rules changed',d:'Work permit rules shifted. Rather than wait, I chose a fresh start in Canada.'},
+  {yr:'2025–26',y:81,k:'peak',t:'New country, beat targets',d:'Admissions Advisor, Canadian Business College: 80–120 conversations a day, exceeding enrolment targets.',s:'80–120/day'},
+  {yr:'2026',y:46,k:'drop',hit:'FUNDING CUT + SHOPIFY NO',t:'Funding cut + a Shopify "no"',d:"Provincial funding changes hit private career colleges. Applied to Shopify, and didn't get through. Closed my gaps instead."},
+  {yr:'2026',y:90,k:'peak',t:'Levelled up at Pinterest',d:'Account Manager via Teleperformance. Built my own AI agent that runs daily and weekly deep dives on my book of business, use 4 AI tools every day, help roll out AI ad features to small businesses, and train new cohorts on Salesforce.',s:'Built an AI agent'},
+  {yr:'Next',y:100,k:'goal',t:'Next level: Shopify?',d:'Every fall has been followed by a higher high. Coming back better prepared.'}
+];
+const best=i=>{let b=0;for(let j=0;j<i;j++)b=Math.max(b,J[j].y);return b};
+const ease=t=>{t=Math.max(0,Math.min(1,t));return 0.5-0.5*Math.cos(Math.PI*t)};
+const esc=s=>String(s).replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+const c=document.getElementById('g'),x=c.getContext('2d'),W=384,H=216,GAP=120,PW=56;
+const PX=i=>60+i*GAP, PY=v=>H-26-v*1.55;  // platform top in world coords
+const R=(a,b,w,h,col)=>{x.fillStyle=col;x.fillRect(Math.round(a),Math.round(b),Math.round(w),Math.round(h))};
+let hold=0,autoAt=0,hitDone=false,cur=0,from=0,t=1,cam=0,shake=0,timer=null,coins=new Set(),pops=[],fin=0,finWait=0,cheered=false;
+const LAST=J.length-1,LEFT=PX(0)-PW/2-14,RIGHT=PX(LAST)+PW/2+110,FIT=W/(RIGHT-LEFT);
+// ---- Sound: original 8-bit tones, rendered to WAV clips so they play as media (works with phone silent mode) ----
+let muted=false,unlocked=false;
+function wav(notes,len){
+  const sr=22050,n=Math.floor(sr*len),d=new Float32Array(n);
+  notes.forEach(([f,st,du,type,vol,f2])=>{
+    const s0=Math.floor(st*sr),m=Math.floor(du*sr);let ph=0;
+    for(let i=0;i<m&&s0+i<n;i++){
+      const k=i/m,fr=f2?f*Math.pow(f2/f,k):f;ph+=fr/sr;
+      const w=type==='saw'?2*(ph%1)-1:(ph%1<.5?1:-1);
+      d[s0+i]+=w*vol*Math.pow(1-k,1.6);
+    }
+  });
+  const buf=new ArrayBuffer(44+n*2),v=new DataView(buf),ws=(o,t)=>[...t].forEach((ch,i)=>v.setUint8(o+i,ch.charCodeAt(0)));
+  ws(0,'RIFF');v.setUint32(4,36+n*2,true);ws(8,'WAVE');ws(12,'fmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);
+  v.setUint32(24,sr,true);v.setUint32(28,sr*2,true);v.setUint16(32,2,true);v.setUint16(34,16,true);ws(36,'data');v.setUint32(40,n*2,true);
+  for(let i=0;i<n;i++)v.setInt16(44+i*2,Math.max(-1,Math.min(1,d[i]))*32767*0.8,true);
+  const a=new Audio(URL.createObjectURL(new Blob([buf],{type:'audio/wav'})));a.preload='auto';return a;
+}
+const CLIPS={
+  jump:wav([[330,0,0.16,'sq',0.35,700]],0.2),
+  high:wav([[659,0,0.14,'sq',0.35],[880,0.07,0.14,'sq',0.35],[1175,0.14,0.2,'sq',0.35]],0.4),
+  low:wav([[392,0,0.22,'saw',0.4,196],[196,0.2,0.35,'saw',0.35,110]],0.6),
+  win:wav([[523,0,.16,'sq',.35],[659,.12,.16,'sq',.35],[784,.24,.16,'sq',.35],[1047,.36,.16,'sq',.35],[784,.48,.16,'sq',.35],[1047,.6,.5,'sq',.35]],1.15)
+};
+function unlock(){if(unlocked)return;unlocked=true;Object.values(CLIPS).forEach(a=>{a.muted=true;const p=a.play();if(p)p.then(()=>{a.pause();a.currentTime=0;a.muted=false}).catch(()=>{a.muted=false})})}
+function sfx(k){if(muted)return;const a=CLIPS[k];try{a.currentTime=0;const p=a.play();if(p)p.catch(()=>{})}catch(e){}}
+const SFX={jump:()=>sfx('jump'),high:()=>sfx('high'),low:()=>sfx('low'),win:()=>sfx('win')};
+const clouds=Array.from({length:14},(_,i)=>[i*150+Math.random()*80,18+Math.random()*50,0.4+Math.random()*0.3]);
+const hills=Array.from({length:20},(_,i)=>[i*110,40+Math.random()*30]);
+function cloud(a,b){R(a,b+6,34,8,'#fff');R(a+6,b,18,10,'#fff');R(a+18,b+2,12,8,'#fff');R(a+2,b+13,30,2,'#d8eefc')}
+function platform(i){
+  const p=J[i],a=PX(i)-PW/2,b=PY(p.y),drop=p.k==='drop',h=H-b;
+  R(a,b+6,PW,h,drop?'#7a3b3b':'#b06a32');
+  for(let yy=b+14;yy<H;yy+=10)for(let xx=a+(((yy/10)|0)%2?0:7);xx<a+PW-4;xx+=14)R(xx,yy,5,3,drop?'#5e2a2a':'#8f5226');
+  R(a-2,b,PW+4,7,drop?'#e8414c':'#4cc54c');R(a-2,b+7,PW+4,2,drop?'#a52a33':'#2f9a37');
+  for(let xx=a;xx<a+PW;xx+=6)R(xx,b-2,3,2,drop?'#ff7b84':'#7be07b');
+  if(drop){R(a+10,b-8,4,8,'#e8414c');R(a+12,b-12,3,4,'#ffcc1a');R(a+PW-16,b-7,4,7,'#e8414c');R(a+PW-14,b-10,3,3,'#ffcc1a')}
+  if(fin>0)return;
+  x.font='7px "Press Start 2P",monospace';x.fillStyle=drop?'#fff':'#3b2410';
+  const lab=p.yr;x.fillText(lab,PX(i)-x.measureText(lab).width/2,b+20);
+}
+function coin(a,b,tt){const w=Math.abs(Math.cos(tt*3))*8+2;R(a-w/2,b-5,w,10,'#ffcc1a');R(a-w/2+1,b-4,Math.max(1,w/3),8,'#fff3a8');R(a-w/2,b+5,w,1,'#c98a00')}
+function flag(a,b){R(a,b-40,2,40,'#e8e8e8');R(a+2,b-40,16,10,'#22b14c');R(a+2,b-31,16,1,'#157a33');R(a+5,b-37,6,4,'#7be07b');R(a-2,b-2,6,2,'#555')}
+function trophy(a,b){R(a-8,b-22,16,12,'#ffcc1a');R(a-12,b-20,4,6,'#ffcc1a');R(a+8,b-20,4,6,'#ffcc1a');R(a-2,b-10,4,5,'#c98a00');R(a-7,b-5,14,4,'#8a5a00');R(a-5,b-20,3,8,'#fff3a8')}
+function hero(a,b,f,air,fall){ // original hero: dark hair, glasses, teal hoodie, jeans
+  R(a-5,b-22,10,3,'#2b1d14');R(a-6,b-20,2,4,'#2b1d14');                  // hair
+  R(a-5,b-19,10,7,'#c98d62');                                            // face
+  R(a-4,b-17,3,2,'#111');R(a+1,b-17,3,2,'#111');R(a-1,b-17,2,1,'#111');   // glasses
+  R(a-6,b-12,12,7,'#12a39a');R(a-6,b-12,12,1,'#0e7f78');                  // hoodie
+  const arm=air?-4:(f%2?1:-1);R(a-8,b-11+(air?-3:0),2,5,'#12a39a');R(a+6,b-11+arm,2,5,'#12a39a');
+  const l=air?[[-4,-2],[2,0]]:(f%2?[[-4,0],[2,0]]:[[-3,0],[1,0]]);
+  R(a-5,b-5,10,2,'#2d4a8a');l.forEach(([o,d])=>R(a+o,b-3+d,3,3,'#2d4a8a'));
+  R(a-5,b,4,1,'#222');R(a+1,b,4,1,'#222');
+  if(fall){x.font='7px "Press Start 2P",monospace';x.fillStyle='#e8414c';x.fillText('OUCH!',a-14,b-30)}
+}
+const HIT=0.42; // moment the bird strikes, as a share of the transition
+function isHitJump(){return from!==cur&&cur===from+1&&J[cur].k==='drop'}
+function heroPos(){
+  const a=PX(from),b=PY(J[from].y),c2=PX(cur),d=PY(J[cur].y),e=Math.min(1,t);
+  if(from===cur)return[a,b,false,0];
+  if(isHitJump()){
+    const mx=a+(c2-a)*0.45,top=Math.max(58,b-46);
+    if(e<HIT){const k=e/HIT;return[a+(mx-a)*k,b+(top-b)*(1-(1-k)*(1-k)),true,0]}
+    const k=(e-HIT)/(1-HIT);return[mx+(c2-mx)*k,top+(d-top)*k*k,e<1,k*Math.PI*3]; // tumble while falling
+  }
+  const hx=a+(c2-a)*e,peak=Math.min(b,d)-34-Math.abs(cur-from)*2,
+        hy=(1-e)*(1-e)*b+2*(1-e)*e*peak+e*e*d;
+  return[hx,hy,e<1,0];
+}
+function bird(bx,by,f,label){ // original pixel crow towing a reason banner
+  x.font='6px "Press Start 2P",monospace';const tw=x.measureText(label).width+10;
+  const lx=bx+20;R(bx+8,by-1,lx-bx-8,1,'#3a3a3a');
+  R(lx,by-7,tw,13,'#fff');R(lx,by-7,tw,1,'#e8414c');R(lx,by+5,tw,1,'#e8414c');R(lx+tw-2,by-7,2,13,'#e8414c');
+  x.fillStyle='#e8414c';x.fillText(label,lx+5,by+3);
+  const up=f%2;R(bx-6,by-3,12,6,'#2a2a35');R(bx-9,by-2,4,4,'#2a2a35');R(bx-12,by-1,3,2,'#ff9f1a');R(bx-8,by-2,1,1,'#fff');
+  R(bx-3,by-(up?8:-2),8,up?5:5,'#3d3d4a');R(bx+5,by-2,4,3,'#2a2a35');
+}
+function frame(now){
+  const tt=now/1000;
+  if(hold>0)hold--;else if(t<1)t+=isHitJump()?0.007:0.02;
+  if(isHitJump()&&!hitDone&&t>=HIT){hitDone=true;hold=80;shake=16;SFX.low();pops.push([0,0,1,'BONK!'])}
+  if(t>=1&&from!==cur){t=1;from=cur;
+    if(J[cur].k==='drop'){shake=Math.max(shake,8)}
+    else if(J[cur].s||J[cur].k==='peak'||J[cur].k==='goal'){coins.add(cur);pops.push([PX(cur),PY(J[cur].y)-30,1]);SFX.high()}
+    if(cur===LAST)finWait=70;}
+  if(finWait>0&&--finWait===0)fin=0.001;
+  if(fin>0&&fin<1)fin=Math.min(1,fin+0.008);
+  if(fin>=1&&!cheered){cheered=true;SFX.win()}
+  const [hx,hy,air,rot]=heroPos();
+  cam+=((hx-W*0.42)-cam)*0.08;
+  const z=1+(FIT-1)*ease(fin),zy=1-0.3*ease(fin),camX=cam+(LEFT-cam)*ease(fin);
+  x.save();
+  if(shake>0){x.translate((Math.random()-.5)*shake/2,(Math.random()-.5)*shake/2);shake--}
+  // sky gradient bands
+  ['#6ec6ff','#7ccdff','#8ad3ff','#9cdbff'].forEach((col,i)=>R(0,i*30,W,30,col));R(0,120,W,H,'#a8e0ff');
+  clouds.forEach(([a,b,z])=>cloud(((a-cam*z)%1900+1900)%1900-100,b));
+  hills.forEach(([a,h])=>{const xx=a-cam*0.5,top=H-h;x.fillStyle='#7fd27f';x.beginPath();x.moveTo(xx-60,H);x.quadraticCurveTo(xx,top-30,xx+60,H);x.fill();R(xx-4,top+6,3,3,'#5fbf5f')});
+  x.save();x.translate(0,H);x.scale(z,zy);x.translate(0,-H);x.translate(-(fin>0?camX:Math.round(cam)),0);
+  // previous best line
+  const pb=best(cur);if(pb>0&&fin===0){const yb=PY(pb);for(let a=cam-10;a<cam+W+10;a+=8)R(a,yb,4,1,'#ffffffaa');x.font='6px "Press Start 2P",monospace';x.fillStyle='#fff';x.fillText('BEST',cam+W-34,yb-3)}
+  J.forEach((p,i)=>platform(i));
+  J.forEach((p,i)=>{const a=PX(i),b=PY(p.y);
+    if(p.k==='goal'){if(fin===0){flag(a-22,b);trophy(a+4,b)}}
+    else if((p.k==='peak'||p.s)&&!coins.has(i))coin(a,b-18+Math.sin(tt*4+i)*2,tt+i);});
+  pops=pops.filter(p=>{if(p[3]&&!p[4]){const q=heroPos();p[0]=q[0];p[1]=q[1]-34;p[4]=1}p[1]-=0.6;p[2]-=0.02;x.globalAlpha=Math.max(0,p[2]);x.font='7px "Press Start 2P",monospace';x.fillStyle=p[3]?'#e8414c':'#ffcc1a';x.fillText(p[3]||'+COIN',p[0]-16,p[1]);x.globalAlpha=1;return p[2]>0});
+  if(fin===0){
+    if(rot){x.save();x.translate(hx,hy-10);x.rotate(rot);x.translate(-hx,-(hy-10));hero(hx,hy-1,0,true,false);x.restore()}
+    else hero(hx,hy-1,Math.floor(tt*6),air,!air&&J[cur].k==='drop');
+    if(isHitJump()&&t<1){
+      const a=PX(from),c2=PX(cur),mx=a+(c2-a)*0.45,top=Math.max(58,PY(J[from].y)-46),e=t;
+      let bx,by;
+      if(e<HIT){const k=e/HIT;bx=mx+200*(1-k);by=top-12-10*(1-k)}else{const k=(e-HIT)/(1-HIT);bx=mx-140*k;by=top-12-14*k}
+      by=Math.max(30,by);
+      bird(bx,by,Math.floor(tt*8),J[cur].hit||'SETBACK');
+    }
+  }
+  x.restore();
+  if(fin>0)finale(tt);
+  if(isHitJump()&&hitDone&&t<1)caption(J[cur].hit||'SETBACK');
+  // HUD
+  R(0,0,W,16,'#00000033');x.font='7px "Press Start 2P",monospace';x.fillStyle='#fff';
+  x.fillText('COINS '+String(coins.size).padStart(2,'0'),6,11);
+  x.fillText('LEVEL '+J[cur].y,W/2-26,11);
+  x.fillText(J[cur].yr,W-6-x.measureText(J[cur].yr).width,11);
+  x.restore();
+  autoTick(now);
+  requestAnimationFrame(frame);
+}
+function caption(label){
+  x.font='9px "Press Start 2P",monospace';const l1='KNOCKED DOWN BY:',w=Math.max(x.measureText(l1).width,x.measureText(label).width)+24,bx=(W-w)/2,by=H-46;
+  R(bx-3,by-3,w+6,40,'#2a2f45');R(bx,by,w,34,'#fff');R(bx,by,w,3,'#e8414c');
+  x.fillStyle='#6b7280';x.font='7px "Press Start 2P",monospace';x.fillText(l1,(W-x.measureText(l1).width)/2,by+14);
+  x.fillStyle='#e8414c';x.font='9px "Press Start 2P",monospace';x.fillText(label,(W-x.measureText(label).width)/2,by+28);
+}
+// Zoomed-out finale: the whole journey as one graph, ending in a green flag and trophy at Shopify
+function finale(tt){
+  const k=ease(Math.min(1,fin*1.4-0.3));if(k<=0)return;
+  const sx=i=>(PX(i)-LEFT)*FIT, sy=v=>H-(H-PY(v))*0.7, pts=J.map((p,i)=>[sx(i),sy(p.y)]);
+  x.globalAlpha=k;
+  // previous-best steps, faint
+  let b=0;x.strokeStyle='#ffffff99';x.lineWidth=1;x.setLineDash([3,3]);x.beginPath();
+  pts.forEach(([a,y],i)=>{if(J[i].y>b){b=J[i].y;x.moveTo(a-6,y);x.lineTo(a+6,y)}});x.stroke();x.setLineDash([]);
+  // journey line
+  x.strokeStyle='#ffcc1a';x.lineWidth=2.5;x.lineJoin='round';x.beginPath();
+  const n=Math.max(2,Math.floor(k*pts.length));
+  pts.slice(0,n).forEach(([a,y],i)=>i?x.lineTo(a,y):x.moveTo(a,y));x.stroke();
+  pts.slice(0,n).forEach(([a,y],i)=>{const d=J[i].k==='drop';R(a-3,y-3,6,6,d?'#e8414c':'#fff');R(a-2,y-2,4,4,d?'#ff8a92':(J[i].k==='peak'?'#ffcc1a':'#4cc54c'))});
+  // flag + trophy at Shopify
+  const [fx,fy]=pts[LAST];
+  if(k>0.9){flag(fx-14,fy-3);trophy(fx+10,fy-4);x.font='7px "Press Start 2P",monospace';const tw=x.measureText('SHOPIFY').width;R(fx-tw/2-10,fy+6,tw+6,11,'#2a2f45');x.fillStyle='#7be07b';x.fillText('SHOPIFY',fx-tw/2-7,fy+15)}
+  // banner
+  const bw=270,bx=(W-bw)/2;R(bx,22,bw,24,'#2a2f45');R(bx+2,24,bw-4,20,'#ffcc1a');
+  x.font='8px "Press Start 2P",monospace';x.fillStyle='#2a2f45';const msg='EVERY FALL, A HIGHER HIGH';x.fillText(msg,(W-x.measureText(msg).width)/2,38);
+  x.globalAlpha=1;
+}
+function card(){
+  const p=J[cur],newHigh=cur>0&&p.y>best(cur)&&J.slice(0,cur).some(q=>q.k==='drop');
+  let b='';
+  if(p.k==='drop')b+='<span class="chip hit">FELL '+(J[cur-1].y-p.y)+' LEVELS</span>';
+  if(newHigh)b+='<span class="chip new">NEW BEST!</span>';
+  if(p.s)b+='<span class="chip">★ '+esc(p.s)+'</span>';
+  document.getElementById('card').innerHTML='<div class="meta">STAGE '+(cur+1)+'/'+J.length+' · '+esc(p.yr)+'</div><div class="ttl '+p.k+'">'+esc(p.t)+'</div>'+b+'<div>'+esc(p.d)+'</div>';
+}
+function go(i,instant){
+  const n=Math.max(0,Math.min(J.length-1,i));if(n===cur)return;
+  from=instant?n:cur;cur=n;t=instant?1:0;
+  fin=0;finWait=0;cheered=false;hitDone=false;
+  if(instant){coins=new Set([...coins].filter(k=>k<=n));if(n===LAST)finWait=40}else SFX.jump();
+  card();
+}
+function play(){
+  const btn=document.getElementById('play');
+  if(timer){timer=null;btn.textContent='▶ AUTO';return}
+  if(cur===J.length-1){coins.clear();go(0,true)}
+  btn.textContent='❚❚ PAUSE';timer=true;autoAt=performance.now()+1200;
+}
+function autoTick(now){
+  if(timer&&from===cur&&t>=1&&hold===0){
+    if(cur>=J.length-1){timer=null;document.getElementById('play').textContent='▶ AUTO';return}
+    if(!autoAt)autoAt=now+(J[cur].k==='drop'?2600:2300);
+    if(now>=autoAt){autoAt=0;go(cur+1)}
+  }
+}
+const sb=document.getElementById('snd');
+sb.onclick=()=>{unlock();muted=!muted;sb.textContent=muted?'♪ OFF':'♪ ON';sb.setAttribute('aria-pressed',String(!muted));if(!muted)sfx('high')};
+['pointerdown','keydown','touchend'].forEach(ev=>addEventListener(ev,unlock,{once:true,capture:true}));
+document.getElementById('prev').onclick=()=>go(cur-1,true);
+document.getElementById('next').onclick=()=>go(cur+1);
+document.getElementById('play').onclick=play;
+addEventListener('keydown',e=>{if(e.key==='ArrowRight')go(cur+1);if(e.key==='ArrowLeft')go(cur-1,true);if(e.key===' '){e.preventDefault();play()}});
+card();cam=PX(0)-W*0.42;requestAnimationFrame(frame);
+if(location.hash==='#autoplay')play();
+}
+</script>
+</body>
+</html>
